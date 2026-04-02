@@ -1,0 +1,95 @@
+#include<lpc21xx.h>
+#include"defines.h"
+#include"lcdheader.h"
+#include"can_driver.h"
+#define BUZZER (1<<2)
+#define sw1 (14)
+#define sw2 (15)
+#define sw3 (16)
+#define sw4 (17)
+void pwm_init()
+{
+    // Select PWM5 (P0.21)
+    PINSEL1 |= (1<<10);   // 01 at bits 11:10
+    PWMMR0 = 15000 - 1;   // 1ms period
+    PWMMR5 = 7500;
+    PWMMCR = 0x02;
+    PWMPCR = (1<<13);
+    PWMLER = (1<<0) | (1<<5);
+    PWMTCR = 0x09; 
+}
+int main()
+{	 CAN_MSG m1;
+	unsigned int pwm_flag=0;
+	float f;
+	unsigned int temp;
+	IODIR0 |=BUZZER;
+	IOSET0 = BUZZER;
+	
+	//VPBDIV = 1;
+	LCD_INIT();
+	spiinit();
+	can_init();
+	pwm_init();
+	
+	m1.id=0x100;
+	m1.rtr=0;
+	m1.dlc=8;
+	while(1)
+	{
+			f=adc(0);
+			temp=f/0.01;
+			if(((IOPIN0>>sw1)&1)==0)
+		{
+			pwm_flag = 1;
+			IOSET0 = BUZZER;
+	        PWMMR5 = 7500/2;        // 25% duty
+            PWMLER = (1<<5);  
+			delay(50);
+			while(((IOPIN0>>sw1)&1)==0);
+		}
+		else if (((IOPIN0>>sw2)&1)==0)
+		{
+			pwm_flag = 2;
+         	IOSET0 = BUZZER;
+			PWMMR5 = 7500;        // 50% duty
+            PWMLER = (1<<5); 
+			delay(50); 
+			while(((IOPIN0>>sw2)&1)==0);
+		}
+		else if(((IOPIN0>>sw3)&1)==0)
+		{
+			pwm_flag = 3;
+			IOSET0 = BUZZER;
+			PWMMR5 = 7500+(7500/2);        // 75% duty
+            PWMLER = (1<<5);
+			delay(50);
+			while(((IOPIN0>>sw3 )&1)==0);
+		}
+		else if(((IOPIN0>>sw4)&1)==0)
+		{
+			pwm_flag = 4;	
+			IOCLR0 = BUZZER;
+			PWMMR5 = (7500+7500);        // 100% duty
+            PWMLER = (1<<5);
+			delay(50);
+			while(((IOPIN0>>sw4 )&1)==0);
+		}
+
+			m1.byteA = (unsigned int)temp;
+			m1.byteB = pwm_flag;
+			
+			LCD_CMD(0X80);
+			LCD_STRING("SPI READING");
+			LCD_CMD(0xc0);
+			LCD_float(temp);
+
+			can_tx(m1);
+
+			LCD_CMD(0xc5);
+			LCD_STRING("m1");
+			delay(350);
+			LCD_CMD(0x01);
+			
+	}
+}
