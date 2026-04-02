@@ -1,11 +1,6 @@
 # 🚗 CAN-Based Digital Car Dashboard
 ### Multi-ECU Distributed Embedded System — LPC2129 · CAN Bus · Real Hardware
 
-[![Platform](https://img.shields.io/badge/Platform-LPC2129_ARM7-orange)]()
-[![Protocol](https://img.shields.io/badge/Protocol-Classical_CAN-blue)]()
-[![ADC](https://img.shields.io/badge/ADC-MCP3204_SPI_12bit-green)]()
-[![Build](https://img.shields.io/badge/IDE-Keil_µVision-red)]()
-[![License](https://img.shields.io/badge/License-MIT-lightgrey)]()
 
 > **Three independent LPC2129 microcontrollers. One CAN bus. Real sensors. Real hardware.**  
 > Designed and built to mirror actual automotive ECU architecture.
@@ -34,8 +29,8 @@ This project replicates that architecture:
   ┌─────────────────────────┐       ┌─────────────────────────┐
   │      ECU-1 (Engine)     │       │     ECU-2 (Vehicle)     │
   │─────────────────────────│       │─────────────────────────│
-  │ LM35   → SPI-ADC → °C  │       │ SW1–4  → PWM → Motor    │
-  │ HC-SR04→ Timer  → cm   │       │ SPI-ADC→ Battery %       │
+  │ LM35   → SPI-ADC → °C   │       │ SW1–4  → PWM → Motor    │
+  │ HC-SR04→ Timer  → cm    │       │ SPI-ADC→ Battery %      │
   │                         │       │ BUZZER on SW4 (local)   │
   │  TX: CAN ID 0x101       │       │  TX: CAN ID 0x100       │
   └────────────┬────────────┘       └────────────┬────────────┘
@@ -43,22 +38,20 @@ This project replicates that architecture:
                └──────────────┬──────────────────┘
                               │
                ╔══════════════╧══════════════╗
-               ║   CAN BUS (Classical CAN)   ║
+               ║   CAN BUS (Classical CAN)    ║
                ║  MCP2551 transceivers        ║
                ║  120 Ω end-to-end termination║
                ╚══════════════╤══════════════╝
                               │
                ┌──────────────┴────────────────┐
-               │       ECU-3 (Dashboard)        │
-               │────────────────────────────────│
-               │ Decodes 0x100 → speed, battery │
-               │ Decodes 0x101 → temp, fuel     │
-               │ 16×2 LCD — live 4-param view   │
-               │ Buzzer + LED — 3 alert types   │
-               └────────────────────────────────┘
-```
+               │       ECU-3 (Dashboard)       │
+               │───────────────────────────────│
+               │ Decodes 0x100 → speed, battery│
+               │ Decodes 0x101 → temp, fuel    │
+               │ 16×2 LCD — live 4-param view  │
+               │ Buzzer + LED — 3 alert types  │
+               └───────────────────────────────┘
 
----
 
 ## ECU Breakdown
 
@@ -83,10 +76,10 @@ The 12-bit SPI-ADC gives 4× the resolution of the LPC2129's built-in 10-bit ADC
 
 | Input | Pin | Duty Cycle | Motor State | Alert |
 |-------|-----|------------|-------------|-------|
-| SW1 | P0.14 | 25% | Low speed | — |
-| SW2 | P0.15 | 50% | Medium | — |
-| SW3 | P0.16 | 75% | High | — |
-| **SW4** | **P0.17** | **100%** | **OVERSPEED** | 🔴 **Local buzzer + CAN flag=4** |
+| SW1 | P0.14 | 25%        | Low speed   | — |
+| SW2 | P0.15 | 50%        | Medium      | — |
+| SW3 | P0.16 | 75%        | High        | — |
+| SW4 | P0.17 | **100%**   | *OVERSPEED* | 🔴 **Local buzzer + LED** |
 
 **PWM configuration:**
 - Timer: PWM5 on P0.21 via `PINSEL1`
@@ -113,75 +106,32 @@ Line 2: SPD:XXXk  B:XX%
 
 **Alert matrix:**
 
-| Condition | Trigger | Output |
-|-----------|---------|--------|
+|   Condition     | Trigger              | Output |
+|-----------------|----------------------|--------|
 | `pwm_flag == 4` | SW4 pressed on ECU-2 | 🔴 Buzzer + LED + "!! OVERSPEED !!" banner |
-| `fuel_cm >= 25` | Tank nearly empty | 🔴 Buzzer + LED |
-| `temp_c >= 80`  | Engine overtemp | 🔴 Buzzer + LED |
+| `fuel_cm >= 25` | Tank nearly empty    | 🔴 Buzzer + LED |
+| `temp_c >= 80`  | Engine overtemp      | 🔴 Buzzer + LED |
 
 ---
 
 ## Hardware
 
-| Component | Qty | Notes |
-|-----------|-----|-------|
-| LPC2129 (ARM7TDMI-S, 60 MHz) | 3× | One per ECU |
-| MCP2551 / SN65HVD230 | 3× | CAN transceivers |
-| MCP3204 | 2× | 12-bit SPI-ADC (ECU-1, ECU-2) |
-| LM35 | 1× | 10 mV/°C, read via SPI-ADC |
-| HC-SR04 | 1× | Ultrasonic fuel-level sensor |
-| DC Motor + L293D | 1× | Speed simulation |
-| 16×2 LCD (HD44780) | 1× | 4-bit mode, P0.8–13 |
-| Buzzer | 2× | ECU-2 local + ECU-3 dashboard |
-| LED | 1× | ECU-3 warning indicator |
-| Switches | 4× | SW1–SW4 speed control |
-| 120 Ω resistors | 2× | CAN bus termination (both ends) |
+|      Component               | Qty |           Notes              |
+|------------------------------|-----|------------------------------|
+| LPC2129 (ARM7TDMI-S, 60 MHz) | 3× | One per ECU                   |
+| MCP2551 / SN65HVD230         | 3× | CAN transceivers              |
+| MCP3204                      | 2× | 12-bit SPI-ADC (ECU-1, ECU-2) |
+| LM35                         | 1× | 10 mV/°C, read via SPI-ADC    |
+| HC-SR04                      | 1× | Ultrasonic fuel-level sensor  |
+| DC Motor + L293D             | 1× | Speed simulation              |
+| 16×2 LCD (HD44780)           | 1× | 4-bit mode, P0.8–13           |
+| Buzzer                       | 2× | ECU-2 local + ECU-3 dashboard |
+| LED                          | 1× | ECU-3 warning indicator       |
+| Switches                     | 4× | SW1–SW4 speed control         |
+| 120 Ω resistors              | 2× | CAN bus termination(both ends)|
 
 ---
 
-## Repository Structure
-
-```
-CAN-Dashboard/
-├── common/
-│   └── drivers/
-│       ├── can_driver.h    ← CAN2 init, TX, RX (shared by all ECUs)
-│       ├── lcd_driver.h    ← HD44780 4-bit LCD driver
-│       ├── spi_adc.h       ← SPI master + MCP3204 12-bit ADC
-│       └── delay.h         ← Timer0 delay_s / delay_ms
-│
-├── ECU1_Engine/
-│   └── ecu1_engine.c       ← LM35 + HC-SR04 → CAN TX 0x101
-│
-├── ECU2_Vehicle/
-│   └── ecu2_vehicle.c      ← PWM + SPI-ADC → CAN TX 0x100
-│
-├── ECU3_Dashboard/
-│   └── ecu3_dashboard.c    ← CAN RX → LCD + Alert logic
-│
-└── docs/
-    └── project_report.pdf
-```
-
----
-
-## Software Design
-
-```
-┌──────────────────────────────────────────────────┐
-│              Application Layer                   │
-│  ECU-specific logic · CAN frame packing          │
-│  Alert evaluation · Dashboard rendering          │
-├──────────────────────────────────────────────────┤
-│              Middleware Layer                    │
-│  Sensor data conversion (V→°C, count→cm, V→%)   │
-│  PWM duty-cycle management                       │
-├──────────────────────────────────────────────────┤
-│               Driver Layer                       │
-│  can_driver.h · lcd_driver.h · spi_adc.h         │
-│  delay.h · Direct LPC2129 SFR access             │
-└──────────────────────────────────────────────────┘
-```
 
 All three ECUs share the same `common/drivers/` layer. Each ECU's `main.c` only contains application-level logic.
 
@@ -234,7 +184,6 @@ Phase 6 → Fault injection: cover HC-SR04, press SW4, heat LM35
 
 - [ ] FreeRTOS — task per sensor, CAN TX task with queue
 - [ ] CAN interrupt-driven RX (C2IER) instead of polling
-- [ ] UDS protocol (ISO 14229) — fault code storage and readout
 - [ ] TFT graphical display — replace 16×2 LCD
 - [ ] SD card data logging — trip recorder
 - [ ] Second HC-SR04 on ECU-2 for collision detection
@@ -243,8 +192,11 @@ Phase 6 → Fault injection: cover HC-SR04, press SW4, heat LM35
 
 ## Hardware Prototype
 
-> 📸 *Add photos here — three boards wired together with a running LCD*  
-> A real hardware photo is the single most impactful thing you can add to this README.
+> 📸  
+> 
+![WhatsApp Image 2026-03-30 at 5 39 37 PM](https://github.com/user-attachments/assets/4b2a70df-ea30-478a-9c31-41e747f628cc)
+![WhatsApp Image 2026-03-30 at 5 39 35 PM](https://github.com/user-attachments/assets/1a3ba758-19fd-444d-9122-1670961bc694)
+
 
 ---
 
