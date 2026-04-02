@@ -1,0 +1,75 @@
+#include<lpc21xx.h>
+#include"can_driver.h"
+#include"lcdheader.h"
+#include"delay.h"
+	  u32 temp = 0;
+	  u32 fuel = 0;
+	  u32 battery = 0;
+	  u32 speed = 0;
+int main(){
+	CAN_MSG m1;
+	//uart0_init(115200);
+	//uart0_tx_string("main\r\n");
+	LCD_INIT();
+	can_init();
+	
+	LCD_CMD(0Xc0);
+	LCD_STRING("CAN DASHBOARD");
+	delay_s(1);	
+
+	
+	//uart0_tx_string("can_init\r\n");	
+	
+	//uart0_tx_string("lcd_init\r\n");
+	
+//	LCD_STRING("T:    FUEL:   ");
+//	LCD_CMD(0XC0);
+//	LCD_STRING("S:    B:   ");	
+	//uart0_tx_string("DASHBOARD\r\n");
+	//delay_s(5);
+	while(1){	
+		can_rx(&m1);
+		
+		if(m1.id==0X100){
+		battery = m1.byteA;
+		speed = m1.byteB;
+		//uart0_tx_string("100\r\n");
+		}
+		else if(m1.id==0X101){
+		temp = m1.byteA;
+		fuel = m1.byteB;
+		//uart0_tx_string("101\r\n");
+		}
+		LCD_CMD(0x80);
+		LCD_STRING("TEMP:");
+		LCD_INT(temp);
+		LCD_DATA('c');
+		
+	    
+		LCD_CMD(0x89);
+		LCD_STRING("FUEL");
+		if(fuel <9){
+			LCD_STRING(">75%");		
+		}
+		else if(fuel <24){
+			LCD_INT(30);
+			LCD_STRING("% ");
+		}
+		else if(fuel >25){
+			LCD_INT(10);
+			LCD_STRING("% ");
+		}
+		
+		LCD_CMD(0xC0);
+		LCD_STRING("SPEED:");
+		LCD_INT(speed*25);
+		
+		LCD_CMD(0xC9);
+		LCD_STRING("B:");
+		LCD_INT(battery);
+		LCD_STRING("% ");
+		delay_s(1);
+		LCD_CMD(0X01);		
+				
+	}	
+}
