@@ -1,0 +1,71 @@
+#include<lpc21xx.h>
+#include"defines.h"
+#include"lcdheader.h"
+#include"can_driver.h"
+#define TRIG (1<<0)
+#define ECHO (1<<1)
+void delay_usa(unsigned int us)
+{
+	T0TCR = 0x02;
+	T0PR = 60-1;
+	T0TCR = 0x01;
+	while(T0TC<us);
+	T0TCR = 0x00;
+}
+float getDistance()
+{
+	long count = 0;
+	float distance = 0;
+	IOSET0 = TRIG;
+	delay_usa(10);
+	IOCLR0 = TRIG;
+	while(!(IOPIN0 & ECHO));
+	T0TCR = 0x02;
+	T0TCR = 0x01;
+	while(IOPIN0&ECHO);
+	T0TCR = 0x00;
+	count = T0TC;
+	
+	distance = (count*0.0343)/2.0;
+	return distance;
+}
+int main()
+{
+	float f;
+	unsigned int temp;
+	unsigned int fuel;
+	CAN_MSG m1;
+	unsigned int count = 0;
+	        unsigned int distance = 0;
+	//VPBDIV = 1;
+	LCD_INIT();
+	spiinit();
+	can_init();
+	IODIR0 |= TRIG;
+	IODIR0 &= ~ECHO;
+	
+	m1.id=0x101;
+	m1.rtr=0;
+	m1.dlc=8;
+	while(1)
+	{
+			f=adc(0);
+			temp=f/0.01;
+			 fuel= getDistance();
+	       
+			m1.byteA = (unsigned int)temp;
+			m1.byteB = fuel;
+			
+			LCD_CMD(0X80);
+			LCD_STRING("SPI READING");
+			LCD_CMD(0xc0);
+			LCD_float(fuel);
+
+			can_tx(m1);
+			delay(100);
+			LCD_CMD(0xc5);
+			LCD_STRING("m1");
+			LCD_CMD(0x01);
+			
+	}
+}
