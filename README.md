@@ -197,7 +197,11 @@ Phase 6 → Fault injection: cover HC-SR04, press SW4, heat LM35
 ![WhatsApp Image 2026-03-30 at 5 39 37 PM](https://github.com/user-attachments/assets/4b2a70df-ea30-478a-9c31-41e747f628cc)
 ![WhatsApp Image 2026-03-30 at 5 39 35 PM](https://github.com/user-attachments/assets/1a3ba758-19fd-444d-9122-1670961bc694)
 
+---
 
+copy/paste on the below link to view the simulated webpage to understand specifications/features and the behavior of the deployed system....
+
+https://pub-ac397c96ae2647d4a45221e91f4ce5dd.r2.dev/OgyFnJVO4b.html
 ---
 
 ## Author
